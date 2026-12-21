@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171717">
+<title>KRENZI MOMENT'S | Photobooth</title>
+<style>
+:root{--ink:#20201f;--muted:#777;--line:#e8e5df;--paper:#fbfaf8;--accent:#b49a70}
+*{box-sizing:border-box}body{margin:0;background:#f4f2ee;color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+header{background:#191918;color:#fff;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:15px;letter-spacing:.18em;font-weight:600}.brand small{display:block;font-size:9px;letter-spacing:.28em;color:#c9b99d;font-weight:400}
+header nav{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 14px;cursor:pointer;font:inherit;color:inherit}
+button.primary{background:#242423;color:white;border-color:#242423}button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1240px;margin:25px auto;padding:0 18px}.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}.tabs button.active{background:#242423;color:white;border-color:#242423}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 5px 22px #29251c08}
+h1{font-size:22px;margin:0 0 5px}h2{font-size:17px;margin:0 0 14px}p.sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+.stage{background:#181818;border-radius:12px;overflow:hidden;position:relative;min-height:320px;display:grid;place-items:center}
+video{width:100%;max-height:590px;object-fit:contain;display:block;transform:scaleX(-1)}
+#previewCanvas{display:none;width:100%;height:auto;max-height:650px;object-fit:contain;background:#111}
+.placeholder{color:#aaa;text-align:center;padding:55px 15px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+label{display:block;font-size:12px;color:#5f5b54;margin:12px 0 5px}
+input,select{width:100%;padding:10px 11px;border:1px solid #dedbd5;border-radius:8px;background:white;font:inherit}
+input[type=file]{padding:8px;font-size:12px}
+.frame-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.frame-card{border:1px solid var(--line);padding:7px;border-radius:10px;cursor:pointer;text-align:center;background:#fff}
+.frame-card.selected{border:2px solid #9b8157;padding:6px;background:#fbf8f2}
+.frame-card img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#f6f4ef;border-radius:6px}
+.frame-card span{display:block;font-size:11px;margin-top:5px}
+small.hint{color:var(--muted);font-size:11px;display:block;margin-top:5px}
+.hidden{display:none!important}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.list{display:grid;gap:8px}.frame-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:8px}
+.frame-row img{width:45px;height:60px;object-fit:contain;background:#f5f3ef}
+.frame-row .meta{flex:1;font-size:12px}.frame-row button{padding:6px 9px;font-size:12px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.gallery img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.note{background:#f8f5ef;border:1px solid #eee5d7;padding:11px;border-radius:9px;color:#6d604d;font-size:12px;margin-top:12px}
+footer{text-align:center;color:#888;font-size:11px;padding:25px}
+@media(max-width:800px){.layout,.admin-grid{grid-template-columns:1fr}.frame-grid{grid-template-columns:repeat(3,1fr)}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div class="brand">KRENZI MOMENT'S<small>PHOTOBOOTH EXPERIENCE</small></div><nav><button id="navBooth" class="primary">Photobooth</button><button id="navAdmin">Kelola Frame</button></nav></header>
+<main>
+<section id="boothPage">
+<h1>Photobooth</h1><p class="sub">Pilih layout dan frame, ambil foto, lalu simpan hasilnya.</p>
+<div class="layout">
+<div class="panel">
+<div class="stage"><video id="video" autoplay playsinline muted></video><canvas id="previewCanvas"></canvas><div id="placeholder" class="placeholder">Kamera belum dinyalakan<br><small>Hubungkan webcam lalu tekan “Aktifkan Kamera”.</small></div></div>
+<div class="row" style="margin-top:12px"><button id="cameraBtn" class="primary">Aktifkan Kamera</button><button id="captureBtn" disabled>Ambil Foto</button><button id="resetBtn">Ulangi</button></div>
+<div class="row" style="margin-top:9px"><button id="downloadBtn" disabled>Unduh Hasil</button><button id="clearBtn">Bersihkan</button></div>
+<div class="note">Tips: izinkan akses kamera. Jalankan melalui localhost atau HTTPS agar webcam dapat digunakan. Versi ini dapat berjalan offline setelah file dibuka melalui server lokal.</div>
+</div>
+<div class="panel">
+<h2>Pengaturan sesi</h2>
+<label>Nama acara / pelanggan</label><input id="eventName" placeholder="Contoh: Wedding Andi & Rina">
+<label>Tanggal acara</label><input id="eventDate" type="date">
+<label>Layout foto</label><select id="layoutSelect"><option value="1">1 Foto</option><option value="3">3 Foto Strip</option><option value="4">4 Foto Grid</option></select>
+<label>Kategori frame</label><select id="categorySelect"><option value="Semua">Semua kategori</option><option>Wedding</option><option>Birthday</option><option>Graduation</option><option>Event</option></select>
+<div id="frameGrid" class="frame-grid" style="margin-top:10px"></div>
+<small class="hint">Frame dapat ditambah dari menu Kelola Frame. Frame PNG/SVG transparan akan ditumpuk di atas foto.</small>
+</div></div>
+<h2 style="margin-top:22px">Hasil sesi</h2><div id="gallery" class="gallery"></div>
+</section>
+<section id="adminPage" class="hidden">
+<h1>Kelola Frame</h1><p class="sub">Unggah desain frame sendiri, atur kategori dan layout, lalu gunakan di photobooth.</p>
+<div class="admin-grid">
+<div class="panel">
+<h2>Tambah frame baru</h2>
+<label>Nama frame</label><input id="frameName" placeholder="Contoh: Ivory Minimal">
+<label>Kategori</label><select id="frameCategory"><option>Wedding</option><option>Birthday</option><option>Graduation</option><option>Event</option></select>
+<label>Layout yang didukung</label><select id="frameLayout"><option value="1">1 Foto</option><option value="3">3 Foto</option><option value="4">4 Foto</option></select>
+<label>File frame (PNG atau SVG transparan)</label><input id="frameFile" type="file" accept="image/png,image/svg+xml">
+<small class="hint">PNG/SVG disarankan berukuran 1200 × 1600 px untuk 1 foto. Pastikan area foto transparan.</small>
+<button id="addFrameBtn" class="primary" style="margin-top:15px;width:100%">Simpan Frame</button>
+<div class="note">File frame tersimpan di browser/perangkat ini (penyimpanan lokal). Untuk penggunaan di beberapa laptop atau pelanggan online, nanti perlu backend/database dan hosting.</div>
+</div>
+<div class="panel"><h2>Frame tersimpan</h2><div id="adminFrameList" class="list"></div><button id="exportBtn" style="margin-top:12px;width:100%">Ekspor data frame (JSON)</button><label>Impor data frame</label><input id="importFile" type="file" accept="application/json"></div>
+</div>
+</section>
+</main><footer>KRENZI MOMENT'S · Minimal, clean, timeless.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const defaults=[
+ {id:'wedding-ivory',name:'Ivory Minimal',category:'Wedding',layout:'1',src:'frames/wedding-ivory.svg'},
+ {id:'wedding-champagne',name:'Champagne Line',category:'Wedding',layout:'3',src:'frames/wedding-champagne.svg'},
+ {id:'wedding-botanical',name:'Soft Botanical',category:'Wedding',layout:'4',src:'frames/wedding-botanical.svg'},
+ {id:'birthday-blush',name:'Blush Celebration',category:'Birthday',layout:'1',src:'frames/birthday-blush.svg'},
+ {id:'birthday-confetti',name:'Quiet Confetti',category:'Birthday',layout:'3',src:'frames/birthday-confetti.svg'},
+ {id:'birthday-playful',name:'Pastel Moments',category:'Birthday',layout:'4',src:'frames/birthday-playful.svg'},
+ {id:'grad-classic',name:'Classic Black',category:'Graduation',layout:'1',src:'frames/grad-classic.svg'},
+ {id:'grad-gold',name:'Fine Gold',category:'Graduation',layout:'3',src:'frames/grad-gold.svg'},
+ {id:'grad-modern',name:'Modern Graduate',category:'Graduation',layout:'4',src:'frames/grad-modern.svg'},
+ {id:'event-editorial',name:'Editorial',category:'Event',layout:'1',src:'frames/event-editorial.svg'},
+ {id:'event-monochrome',name:'Monochrome',category:'Event',layout:'3',src:'frames/event-monochrome.svg'},
+ {id:'event-sand',name:'Warm Sand',category:'Event',layout:'4',src:'frames/event-sand.svg'}
+];
+let frames=JSON.parse(localStorage.getItem('km_frames')||'null')||defaults;
+let selected=frames[0]?.id,stream=null,shots=[],lastResult=null;
+function save(){localStorage.setItem('km_frames',JSON.stringify(frames));renderFrames();renderAdmin()}
+function frameUrl(f){return f.data||f.src}
+function renderFrames(){
+ const layout=$('layoutSelect').value,cat=$('categorySelect').value;
+ $('frameGrid').innerHTML='';
+ frames.filter(f=>f.layout===layout&&(cat==='Semua'||f.category===cat)).forEach(f=>{
+  const d=document.createElement('div');d.className='frame-card'+(selected===f.id?' selected':'');
+  const im=document.createElement('img');im.src=frameUrl(f);const sp=document.createElement('span');sp.textContent=f.name;
+  d.append(im,sp);d.onclick=()=>{selected=f.id;renderFrames()};$('frameGrid').append(d);
+ });
+}
+function renderAdmin(){
+ $('adminFrameList').innerHTML='';
+ frames.forEach(f=>{const r=document.createElement('div');r.className='frame-row';const im=document.createElement('img');im.src=frameUrl(f);const m=document.createElement('div');m.className='meta';m.textContent=f.name+' · '+f.category+' · '+f.layout+' foto';const b=document.createElement('button');b.textContent='Hapus';b.onclick=()=>{if(confirm('Hapus frame '+f.name+'?')){frames=frames.filter(x=>x.id!==f.id);if(selected===f.id)selected=frames[0]?.id;save()}};r.append(im,m,b);$('adminFrameList').append(r)});
+}
+$('navBooth').onclick=()=>{ $('boothPage').classList.remove('hidden');$('adminPage').classList.add('hidden');$('navBooth').classList.add('primary');$('navAdmin').classList.remove('primary')};
+$('navAdmin').onclick=()=>{ $('adminPage').classList.remove('hidden');$('boothPage').classList.add('hidden');$('navAdmin').classList.add('primary');$('navBooth').classList.remove('primary');renderAdmin()};
+$('layoutSelect').onchange=()=>{selected=frames.find(f=>f.layout===$('layoutSelect').value)?.id;renderFrames()};
+$('categorySelect').onchange=renderFrames;
+$('cameraBtn').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});$('video').srcObject=stream;$('placeholder').classList.add('hidden');$('video').style.display='block';$('cameraBtn').textContent='Kamera Aktif';$('captureBtn').disabled=false}catch(e){alert('Kamera tidak dapat diakses. Periksa izin kamera dan gunakan localhost/HTTPS.')}};
+$('captureBtn').onclick=async()=>{
+ if(!stream)return;const n=Number($('layoutSelect').value);
+ const v=$('video'),c=document.createElement('canvas');c.width=1200;c.height=1600;
+ const ctx=c.getContext('2d');ctx.save();ctx.translate(c.width,0);ctx.scale(-1,1);
+ const scale=Math.max(c.width/v.videoWidth,c.height/v.videoHeight),w=v.videoWidth*scale,h=v.videoHeight*scale;
+ ctx.drawImage(v,(c.width-w)/2,(c.height-h)/2,w,h);ctx.restore();
+ shots.push(c);if(shots.length>=n)await compose();else alert('Foto '+shots.length+' dari '+n+' tersimpan. Ambil foto berikutnya.');
+};
+async function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+async function compose(){
+ const f=frames.find(x=>x.id===selected);if(!f){alert('Pilih frame terlebih dahulu');return}
+ const n=Number($('layoutSelect').value),out=document.createElement('canvas');
+ out.width=1200;out.height=n===1?1600: n===3?1800:1800;
+ const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);
+ const cells=n===1?[[0,0,1200,1600]]:n===3?[[60,60,1080,540],[60,630,1080,540],[60,1200,1080,540]]:[[60,60,520,790],[620,60,520,790],[60,910,520,790],[620,910,520,790]];
+ cells.forEach((a,i)=>{const [x,y,w,h]=a,im=shots[i]||shots[shots.length-1];ctx.drawImage(im,x,y,w,h)});
+ const frame=await loadImg(frameUrl(f));ctx.drawImage(frame,0,0,out.width,out.height);
+ const title=$('eventName').value.trim(),date=$('eventDate').value;
+ if(title||date){ctx.fillStyle='#4a443b';ctx.textAlign='center';ctx.font='26px Arial';ctx.fillText(title,600,out.height-35);ctx.font='18px Arial';ctx.fillText(date,600,out.height-10)}
+ lastResult=out;$('previewCanvas').width=out.width;$('previewCanvas').height=out.height;$('previewCanvas').getContext('2d').drawImage(out,0,0);
+ $('previewCanvas').style.display='block';$('video').style.display='none';$('downloadBtn').disabled=false;
+ const img=document.createElement('img');img.src=out.toDataURL('image/jpeg',.94);$('gallery').prepend(img);shots=[];
+}
+$('downloadBtn').onclick=()=>{if(!lastResult)return;const a=document.createElement('a');a.download='KRENZI-MOMENTS-'+Date.now()+'.jpg';a.href=lastResult.toDataURL('image/jpeg',.95);a.click()};
+$('resetBtn').onclick=()=>{shots=[];$('previewCanvas').style.display='none';$('video').style.display=stream?'block':'none';$('downloadBtn').disabled=true};
+$('clearBtn').onclick=()=>{shots=[];lastResult=null;$('gallery').innerHTML='';$('previewCanvas').style.display='none';$('downloadBtn').disabled=true;$('video').style.display=stream?'block':'none'};
+$('addFrameBtn').onclick=()=>{const file=$('frameFile').files[0],name=$('frameName').value.trim();if(!file||!name){alert('Isi nama dan pilih file frame.');return}if(!['image/png','image/svg+xml'].includes(file.type)){alert('Gunakan PNG atau SVG.');return}const reader=new FileReader();reader.onload=()=>{frames.push({id:'custom-'+Date.now(),name,category:$('frameCategory').value,layout:$('frameLayout').value,data:reader.result});try{save();alert('Frame berhasil disimpan di browser ini.')}catch(e){frames.pop();alert('Penyimpanan browser penuh. Gunakan frame berukuran lebih kecil.')}};reader.readAsDataURL(file)};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(frames)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='krenzi-frames-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const incoming=JSON.parse(r.result);if(!Array.isArray(incoming))throw 0;frames=incoming;save();alert('Data frame berhasil diimpor')}catch(_){alert('File JSON tidak valid')}};r.readAsText(file)};
+renderFrames();renderAdmin();
+</script></body></html>
